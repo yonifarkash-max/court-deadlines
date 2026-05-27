@@ -1,4 +1,5 @@
 flask
 hdate
 tzdata
+gunicorn
 pytest
