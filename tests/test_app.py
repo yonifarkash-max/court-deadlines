@@ -47,7 +47,7 @@ def test_post_empty_date_shows_error(client):
 def test_post_zero_days_shows_error(client):
     resp = client.post("/", data={"start_date": "2026-05-27", "days": "0", "count_type": "calendar"})
     body = resp.data.decode("utf-8")
-    assert "שגיאה" in body or "1" in body
+    assert "שגיאה" in body or "לפחות" in body
 
 
 def test_post_invalid_date_shows_error(client):

@@ -47,14 +47,24 @@ def index():
             if not form["start_date"]:
                 raise ValueError("נא להזין תאריך המצאה")
 
-            start_date = date.fromisoformat(form["start_date"])
+            try:
+                start_date = date.fromisoformat(form["start_date"])
+            except ValueError:
+                raise ValueError("תאריך לא חוקי — נסה בפורמט YYYY-MM-DD")
 
             if not form["days"]:
                 raise ValueError("נא להזין מספר ימים")
 
-            days = int(form["days"])
+            try:
+                days = int(form["days"])
+            except ValueError:
+                raise ValueError("מספר ימים חייב להיות מספר שלם")
+
             if days < 1:
                 raise ValueError("מספר הימים חייב להיות לפחות 1")
+
+            if days > 1825:  # 5 years max
+                raise ValueError("מספר הימים לא יכול לעלות על 1825 (5 שנים)")
 
             if form["count_type"] not in ("calendar", "business"):
                 raise ValueError("סוג ספירה לא חוקי")
@@ -65,7 +75,7 @@ def index():
 
         except ValueError as e:
             error = str(e)
-        except Exception as e:
-            error = f"שגיאה בחישוב: {e}"
+        except Exception:
+            error = "שגיאה פנימית — אנא נסה שנית"
 
     return render_template("index.html", result=result, error=error, form=form)
