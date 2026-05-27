@@ -108,7 +108,7 @@ def calculate_deadline(
                 years_needed.add(raw_deadline.year)
         deadline = raw_deadline
 
-    else:  # business
+    elif count_type == "business":
         current = start_date + timedelta(days=1)
         count = 0
         while count < days:
@@ -123,6 +123,9 @@ def calculate_deadline(
                 skipped_days.append({"date": current, "reason": blocked[current]})
             current += timedelta(days=1)
         deadline = current
+
+    else:
+        raise ValueError(f"count_type must be 'calendar' or 'business', got {count_type!r}")
 
     return {
         "deadline": deadline,

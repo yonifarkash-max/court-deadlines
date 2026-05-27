@@ -76,16 +76,13 @@ def test_count_starts_day_after_start_date():
 
 
 def test_calendar_crosses_holiday_block():
-    """45 days from Sep 1 crosses Rosh Hashana (Sep 12-13) block."""
+    """45 days from Sep 1 lands on Oct 16 (Fri) → advances to Oct 18 (Sun)."""
     from holidays import calculate_deadline
     result = calculate_deadline(date(2026, 9, 1), 45, "calendar")
-    # Raw deadline = Sep 1 + 45 = Oct 16 (no block there)
-    # But we verify skipped_days includes Rosh Hashana dates
-    # Actually for calendar mode only the final landing day is checked,
-    # so skipped_days only contains days when the landing day was blocked.
-    # Test just that the result has the right structure and a deadline after Sep 1.
-    assert result["deadline"] > date(2026, 9, 1)
-    assert isinstance(result["skipped_days"], list)
+    assert result["deadline"] == date(2026, 10, 18)
+    skipped_dates = [s["date"] for s in result["skipped_days"]]
+    assert date(2026, 10, 16) in skipped_dates  # Friday
+    assert date(2026, 10, 17) in skipped_dates  # Saturday
 
 
 def test_business_crosses_holiday_block():
@@ -111,3 +108,10 @@ def test_business_crosses_holiday_block():
     skipped_dates = [s["date"] for s in result["skipped_days"]]
     assert date(2026, 9, 12) in skipped_dates
     assert date(2026, 9, 13) in skipped_dates
+
+
+def test_invalid_count_type_raises():
+    from holidays import calculate_deadline
+    import pytest
+    with pytest.raises(ValueError, match="count_type"):
+        calculate_deadline(date(2026, 5, 27), 5, "invalid")
