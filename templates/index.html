@@ -1,20 +1,92 @@
 <!DOCTYPE html>
 <html lang="he" dir="rtl">
-<head><meta charset="UTF-8"><title>מחשבון מועדים</title></head>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>מחשבון מועדי הגשה</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
 <body>
-<form method="POST">
-  <label>תאריך המצאה <input name="start_date" type="date" value="{{ form.start_date }}"></label>
-  <label>מספר ימים <input name="days" type="number" value="{{ form.days }}"></label>
-  <label>
-    <input type="radio" name="count_type" value="calendar" {% if form.count_type == 'calendar' %}checked{% endif %}> ימים קלנדריים
-    <input type="radio" name="count_type" value="business" {% if form.count_type == 'business' %}checked{% endif %}> ימים עסקים
-  </label>
-  <button type="submit">חשב</button>
-</form>
-{% if error %}<p>שגיאה: {{ error }}</p>{% endif %}
-{% if result %}
-  <h2>{{ result.deadline.strftime('%d/%m/%Y') }}</h2>
-  {% for s in result.skipped_days %}<p>{{ s.date.strftime('%d/%m/%Y') }} — {{ s.reason }}</p>{% endfor %}
-{% endif %}
+  <div class="container">
+    <div class="card">
+      <h1 class="app-title">⚖️ מחשבון מועדי הגשה</h1>
+      <p class="app-subtitle">חישוב תאריך יעד לפי דין ישראלי, כולל פגרות וחגים</p>
+
+      <form method="POST" novalidate>
+        <div class="field-group">
+          <label for="start_date">תאריך המצאה / תחילת מניין</label>
+          <input type="date" id="start_date" name="start_date"
+                 value="{{ form.start_date }}" required>
+        </div>
+
+        <div class="field-group">
+          <label for="days">מספר ימים</label>
+          <input type="number" id="days" name="days"
+                 value="{{ form.days }}" min="1" max="1825" placeholder="לדוגמה: 45" required>
+        </div>
+
+        <div class="field-group">
+          <label>סוג ספירה</label>
+          <div class="radio-group">
+            <label class="radio-option{% if form.count_type == 'calendar' %} selected{% endif %}">
+              <input type="radio" name="count_type" value="calendar"
+                {% if form.count_type == 'calendar' %}checked{% endif %}>
+              ימים קלנדריים
+            </label>
+            <label class="radio-option{% if form.count_type == 'business' %} selected{% endif %}">
+              <input type="radio" name="count_type" value="business"
+                {% if form.count_type == 'business' %}checked{% endif %}>
+              ימים עסקים
+            </label>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-calc">חשב מועד ▶</button>
+      </form>
+
+      {% if error %}
+      <div class="error-box">⚠️ שגיאה: {{ error }}</div>
+      {% endif %}
+
+      {% if result %}
+      <div class="result-box">
+        <div class="result-label">תאריך היעד לפי דין</div>
+        <div class="result-date">{{ result.deadline.strftime('%d/%m/%Y') }}</div>
+        {% if result.deadline_hebrew %}
+        <div class="result-hebrew">{{ result.deadline_hebrew }}</div>
+        {% endif %}
+
+        {% if result.warning %}
+        <div class="warning-box">⚠️ {{ result.warning }}</div>
+        {% endif %}
+
+        {% if result.skipped_days %}
+        <div class="skipped-list">
+          <div class="skipped-title">
+            ימים שדולגו ({{ result.skipped_days | length }})
+          </div>
+          {% for s in result.skipped_days %}
+          <div class="skipped-item">
+            <span>{{ s.date.strftime('%d/%m/%Y') }} ({{ s.date | hebrew_day }}')</span>
+            <span>{{ s.reason }}</span>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p class="no-skips">אין ימי פגרה בתוך תקופת המניין.</p>
+        {% endif %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <script>
+    document.querySelectorAll('.radio-option input[type=radio]').forEach(radio => {
+      radio.addEventListener('change', () => {
+        document.querySelectorAll('.radio-option').forEach(el => el.classList.remove('selected'));
+        if (radio.checked) radio.closest('.radio-option').classList.add('selected');
+      });
+    });
+  </script>
 </body>
 </html>
