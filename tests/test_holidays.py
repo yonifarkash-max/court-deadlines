@@ -30,19 +30,38 @@ def test_summer_recess_all_of_august_blocked():
     blocked = get_blocked_days(2026)
     d = date(2026, 8, 1)
     while d.month == 8:
-        assert d in blocked, f"August {d.day} should be blocked as summer recess"
-        assert blocked[d] == "פגרת קיץ"
+        assert d in blocked, f"August {d.day} should be blocked"
+        # Note: Saturdays and Fridays in August take priority over summer recess
+        reason = blocked[d]
+        if d.weekday() == 5:  # Saturday
+            assert reason == "שבת"
+        elif d.weekday() == 4:  # Friday
+            assert reason == "יום שישי"
+        else:
+            assert reason == "פגרת קיץ"
         d += timedelta(days=1)
 
 
 def test_rosh_hashana_blocked():
-    """Rosh Hashana 5787 = Sep 12-13, 2026 per hdate."""
+    """Rosh Hashana 5787 = Sep 12-13, 2026 per hdate.
+
+    Note: Sep 12 is Saturday (takes priority over holiday), Sep 13 is Sunday.
+    """
     from holidays import get_blocked_days
     blocked = get_blocked_days(2026)
     assert date(2026, 9, 12) in blocked
     assert date(2026, 9, 13) in blocked
-    assert "ראש השנה" in blocked[date(2026, 9, 12)]
+    # Sep 12 is Saturday, so it returns "שבת" due to priority order
+    assert blocked[date(2026, 9, 12)] == "שבת"
     assert "ראש השנה" in blocked[date(2026, 9, 13)]
+
+
+def test_erev_yom_kippur_blocked():
+    """Erev Yom Kippur = Sep 20, 2026."""
+    from holidays import get_blocked_days
+    blocked = get_blocked_days(2026)
+    assert date(2026, 9, 20) in blocked
+    assert "ערב יום הכיפורים" in blocked[date(2026, 9, 20)]
 
 
 def test_yom_kippur_blocked():

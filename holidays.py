@@ -1,4 +1,5 @@
 from datetime import date, timedelta
+import warnings
 from hdate import HDateInfo
 
 
@@ -25,11 +26,17 @@ HOLIDAY_MAP: dict[str, tuple[str, bool]] = {
 
 
 def _get_reason(d: date) -> str | None:
-    """Return Hebrew blocking reason for d, or None if d is a valid court day."""
-    if d.month == 8:       # August — summer court recess (takes priority)
-        return "פגרת קיץ"
+    """Return Hebrew blocking reason for d, or None if d is a valid court day.
 
-    # Check for blocking holidays first (higher priority than weekday)
+    Priority: Saturday > Friday > August recess > Jewish holidays/memorial days.
+    """
+    if d.weekday() == 5:   # Saturday
+        return "שבת"
+    if d.weekday() == 4:   # Friday — courts do not sit
+        return "יום שישי"
+    if d.month == 8:       # August — summer court recess
+        return "פגרת קיץ"
+    # Check Jewish holidays and memorial days via hdate
     try:
         info = HDateInfo(date=d)
         for holiday in info.holidays:
@@ -38,14 +45,8 @@ def _get_reason(d: date) -> str | None:
                 display, should_block = entry
                 if should_block:
                     return display
-    except Exception:
-        pass
-
-    # Then check weekdays
-    if d.weekday() == 5:   # Saturday
-        return "שבת"
-    if d.weekday() == 4:   # Friday — courts do not sit
-        return "יום שישי"
+    except Exception as e:
+        warnings.warn(f"hdate failed for {d}: {e}", RuntimeWarning, stacklevel=2)
 
     return None
 
