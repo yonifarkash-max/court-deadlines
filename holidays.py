@@ -71,3 +71,63 @@ def is_court_day(d: date, blocked: dict[date, str]) -> bool:
 def get_block_reason(d: date, blocked: dict[date, str]) -> str:
     """Return the Hebrew reason d is blocked, or empty string if it is not blocked."""
     return blocked.get(d, "")
+
+
+def calculate_deadline(
+    start_date: date,
+    days: int,
+    count_type: str,
+) -> dict:
+    """
+    Calculate the court submission deadline.
+
+    start_date: date of service (יום ההמצאה). Day 1 = start_date + 1.
+    days: number of days allowed (e.g. 45).
+    count_type: "calendar" or "business".
+
+    Returns: {deadline, skipped_days, count_type, days_input, start_date}
+    """
+    # Pre-load blocked days for all years we might span.
+    # Business-day mode over a long recess can stretch ~2x, so use a generous buffer.
+    buffer = days * 3 + 40
+    end_estimate = start_date + timedelta(days=buffer)
+    years_needed: set[int] = set(range(start_date.year, end_estimate.year + 1))
+    blocked: dict[date, str] = {}
+    for yr in years_needed:
+        blocked.update(get_blocked_days(yr))
+
+    skipped_days: list[dict] = []
+
+    if count_type == "calendar":
+        raw_deadline = start_date + timedelta(days=days)
+        while raw_deadline in blocked:
+            skipped_days.append({"date": raw_deadline, "reason": blocked[raw_deadline]})
+            raw_deadline += timedelta(days=1)
+            if raw_deadline.year not in years_needed:
+                blocked.update(get_blocked_days(raw_deadline.year))
+                years_needed.add(raw_deadline.year)
+        deadline = raw_deadline
+
+    else:  # business
+        current = start_date + timedelta(days=1)
+        count = 0
+        while count < days:
+            if current.year not in years_needed:
+                blocked.update(get_blocked_days(current.year))
+                years_needed.add(current.year)
+            if current not in blocked:
+                count += 1
+                if count == days:
+                    break
+            else:
+                skipped_days.append({"date": current, "reason": blocked[current]})
+            current += timedelta(days=1)
+        deadline = current
+
+    return {
+        "deadline": deadline,
+        "skipped_days": skipped_days,
+        "count_type": count_type,
+        "days_input": days,
+        "start_date": start_date,
+    }
