@@ -1,0 +1,72 @@
+from datetime import date, timedelta
+from hdate import HDateInfo
+
+
+# Maps hdate holiday.name → (Hebrew display reason, should_block)
+# Keys are English identifiers returned by HDateInfo(date=d).holidays[i].name
+HOLIDAY_MAP: dict[str, tuple[str, bool]] = {
+    "rosh_hashana_i":      ("ראש השנה", True),
+    "rosh_hashana_ii":     ("ראש השנה", True),
+    "erev_yom_kippur":     ("ערב יום הכיפורים", True),
+    "yom_kippur":          ("יום הכיפורים", True),
+    "sukkot":              ("סוכות", True),
+    "hol_hamoed_sukkot":   ("חול המועד סוכות — פגרת בית משפט", True),
+    "hoshana_raba":        ("הושענא רבה", True),
+    "shmini_atzeret":      ("שמיני עצרת", True),
+    "simchat_torah":       ("שמחת תורה", True),
+    "pesach":              ("פסח", True),
+    "hol_hamoed_pesach":   ("חול המועד פסח — פגרת בית משפט", True),
+    "pesach_vii":          ("שביעי של פסח", True),
+    "shavuot":             ("שבועות", True),
+    "yom_haatzmaut":       ("יום העצמאות", True),
+    "yom_hazikaron":       ("יום הזיכרון", True),
+    "yom_hashoah":         ("יום השואה", True),
+}
+
+
+def _get_reason(d: date) -> str | None:
+    """Return Hebrew blocking reason for d, or None if d is a valid court day."""
+    if d.month == 8:       # August — summer court recess (takes priority)
+        return "פגרת קיץ"
+
+    # Check for blocking holidays first (higher priority than weekday)
+    try:
+        info = HDateInfo(date=d)
+        for holiday in info.holidays:
+            entry = HOLIDAY_MAP.get(holiday.name)
+            if entry:
+                display, should_block = entry
+                if should_block:
+                    return display
+    except Exception:
+        pass
+
+    # Then check weekdays
+    if d.weekday() == 5:   # Saturday
+        return "שבת"
+    if d.weekday() == 4:   # Friday — courts do not sit
+        return "יום שישי"
+
+    return None
+
+
+def get_blocked_days(year: int) -> dict[date, str]:
+    """Return {date: reason} for every blocked day in the given Gregorian year."""
+    blocked: dict[date, str] = {}
+    d = date(year, 1, 1)
+    while d.year == year:
+        reason = _get_reason(d)
+        if reason:
+            blocked[d] = reason
+        d += timedelta(days=1)
+    return blocked
+
+
+def is_court_day(d: date, blocked: dict[date, str]) -> bool:
+    """Return True if d is a valid court working day."""
+    return d not in blocked
+
+
+def get_block_reason(d: date, blocked: dict[date, str]) -> str:
+    """Return the Hebrew reason d is blocked, or empty string if it is not blocked."""
+    return blocked.get(d, "")
