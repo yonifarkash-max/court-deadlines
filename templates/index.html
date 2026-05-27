@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head><meta charset="UTF-8"><title>מחשבון מועדים</title></head>
+<body>
+<form method="POST">
+  <label>תאריך המצאה <input name="start_date" type="date" value="{{ form.start_date }}"></label>
+  <label>מספר ימים <input name="days" type="number" value="{{ form.days }}"></label>
+  <label>
+    <input type="radio" name="count_type" value="calendar" {% if form.count_type == 'calendar' %}checked{% endif %}> ימים קלנדריים
+    <input type="radio" name="count_type" value="business" {% if form.count_type == 'business' %}checked{% endif %}> ימים עסקים
+  </label>
+  <button type="submit">חשב</button>
+</form>
+{% if error %}<p>שגיאה: {{ error }}</p>{% endif %}
+{% if result %}
+  <h2>{{ result.deadline.strftime('%d/%m/%Y') }}</h2>
+  {% for s in result.skipped_days %}<p>{{ s.date.strftime('%d/%m/%Y') }} — {{ s.reason }}</p>{% endfor %}
+{% endif %}
+</body>
+</html>
